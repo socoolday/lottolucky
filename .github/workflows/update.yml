@@ -1,0 +1,55 @@
+name: 당첨번호 업데이트와 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule: # UTC 기준. 추첨은 토요일 20:35(한국 시간)
+    - cron: '17 12,13 * * 6' # 토 21:17, 22:17
+    - cron: '17 0 * * 0' # 일 09:17
+    - cron: '17 0 * * 1' # 월 09:17, 이때도 최신이 아니면 실패로 알린다
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lotto
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: 새 회차 받기
+        if: github.event_name != 'push'
+        run: node scripts/update.mjs
+      - run: node --test
+      - name: 바뀐 데이터 저장
+        run: |
+          git add site/data/draws.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "당첨번호 업데이트: $(node -p 'require("./site/data/draws.json").length')회"
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+      - name: 최신 회차 확인
+        if: github.event.schedule == '17 0 * * 1'
+        run: node scripts/update.mjs --check-latest

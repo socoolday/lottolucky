@@ -1,0 +1,1 @@
+{"name":"lotto-history","private":true,"type":"module","scripts":{"test":"node --test","update":"node scripts/update.mjs","start":"python3 -m http.server 8080 -d site"}}
