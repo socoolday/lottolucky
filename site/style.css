@@ -94,6 +94,9 @@ textarea { width: 100%; padding: 10px; border: 1px solid #8593a3; border-radius:
 .finder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .finder label { font-size: 15px; color: var(--muted); min-width: 0; }
 .finder input, .finder select { display: block; width: 100%; min-width: 0; height: 48px; margin-top: 4px; padding: 0 10px; background: var(--paper); color: var(--ink); border: 1px solid #8593a3; border-radius: 6px; font-size: 16px; }
+/* 휴대폰 브라우저는 날짜 글자를 칸 위쪽에 붙여 그리므로 칸 안쪽 높이(48px - 테두리)에 맞춘다 */
+.finder input[type=date] { -webkit-appearance: none; appearance: none; padding-top: 0; padding-bottom: 0; line-height: 46px; }
+.finder input::-webkit-date-and-time-value { height: 46px; line-height: 46px; margin: 0; text-align: left; }
 .sheet { background: var(--paper); padding: 18px 16px; }
 .sheet .balls { margin: 12px 0 14px; }
 table { width: 100%; border-collapse: collapse; background: var(--paper); }
