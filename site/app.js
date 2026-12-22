@@ -12,7 +12,9 @@ let cur = 0;
 let shown = 0; // 회차 화면에 표시 중인 회차
 
 /* 공통 조각 */
-const ball = (n, on = true) => `<span class="ball ${on ? `c${Math.min(5, Math.ceil(n / 10))}` : 'miss'}">${n}</span>`;
+const color = (n) => `c${Math.min(5, Math.ceil(n / 10))}`;
+const ball = (n, on = true) => `<span class="ball ${on ? color(n) : 'miss'}">${n}</span>`;
+const badge = (r) => `<b class="badge r${r}">${r ? `${r}등` : '낙첨'}</b>`;
 const balls = (nums) => `<div class="balls">${nums.map((n) => ball(n)).join('')}</div>`;
 /** 당첨번호와 보너스. mine을 주면 맞은 번호만 색을 채운다. */
 function drawBalls(d, mine) {
@@ -50,7 +52,7 @@ function setGames(list) {
   renderSlip();
 }
 
-$('board').innerHTML = Array.from({ length: 45 }, (_, i) => `<button data-n="${i + 1}" aria-pressed="false"><span>${i + 1}</span></button>`).join('');
+$('board').innerHTML = Array.from({ length: 45 }, (_, i) => `<button class="${color(i + 1)}" data-n="${i + 1}" aria-pressed="false">${i + 1}</button>`).join('');
 $('board').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -92,25 +94,25 @@ function resultHtml(g, name) {
   const total = byRank.slice(1).reduce((s, l) => s + l.length, 0);
   const rows = [1, 2, 3, 4, 5].map((r) => {
     const list = byRank[r];
-    if (!list.length) return `<div class="rank none"><span>${r}등</span><span>없음</span></div>`;
-    return `<details class="rank"${r === best ? ' open' : ''}><summary><span>${r}등</span><b>${list.length}번</b></summary><ul class="hits">${list.map((d) =>
+    if (!list.length) return `<div class="rank none"><span class="badge">${r}등</span><span>없음</span></div>`;
+    return `<details class="rank"${r === best ? ' open' : ''}><summary>${badge(r)}<b>${list.length}번</b></summary><ul class="hits">${list.map((d) =>
       `<li><div class="row"><b>${d.no}회</b><span>${day(d.date)}</span></div>${drawBalls(d, g)}<div>${r}등 ${prize(d.ranks[r - 1])}</div></li>`).join('')}</ul></details>`;
   }).join('');
   const saved = isSaved(g);
-  return `<article class="result"><div class="top"><h3>${name}</h3><button class="small" data-save="${g.join()}" ${saved ? 'disabled' : ''}>${saved ? '저장됨' : '내 번호에 저장'}</button></div>
-    <div style="margin-top:10px">${balls(g)}</div><p class="verdict">${verdict}</p><p class="sub">${fmt(draws.length)}회 추첨 중 ${total}번 5등 이상에 들었습니다.</p>${rows}</article>`;
+  return `<article class="result card"><div class="top"><h3>${name}</h3><button class="btn small${saved ? '' : ' accent'}" data-save="${g.join()}" ${saved ? 'disabled' : ''}>${saved ? '저장됨' : '내 번호에 저장'}</button></div>
+    ${balls(g)}<p class="verdict">${verdict}</p><p class="sub">${fmt(draws.length)}회 추첨 중 ${total}번 5등 이상에 들었습니다.</p><div class="ranks">${rows}</div></article>`;
 }
 
 function ticketHtml(no, list) {
   const d = draws[no - 1];
-  if (!d) return `<div class="ticket"><p>${no}회 용지</p><p class="verdict">아직 추첨 전이거나 결과가 없습니다</p><p>아래는 지난 회차 기록입니다.</p></div>`;
+  if (!d) return `<div class="ticket card"><p>${no}회 용지</p><p class="verdict">아직 추첨 전이거나 결과가 없습니다</p><p>아래는 지난 회차 기록입니다.</p></div>`;
   const ranks = list.map((g) => rankOf(g, d));
   const wins = ranks.filter(Boolean);
   const sum = wins.reduce((s, r) => s + d.ranks[r - 1][0], 0);
   const verdict = !wins.length ? '아쉽지만 낙첨입니다'
     : wins.length === 1 ? `${wins[0]}등 당첨! ${fmt(sum)}원` : `최고 ${Math.min(...wins)}등! ${wins.length}게임 총 ${fmt(sum)}원`;
-  return `<div class="ticket ${wins.length ? `win r${Math.min(...wins)}` : 'lose'}"><p>${no}회 용지 결과</p><p class="verdict">${verdict}</p><ul>${ranks.map((r, i) =>
-    `<li${r ? ' class="hit"' : ''}><span>${NAMES[i]} 게임</span><span>${r ? `<b class="badge r${r}">${r}등</b> ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</span></li>`).join('')}</ul></div>`;
+  return `<div class="ticket card ${wins.length ? `win r${Math.min(...wins)}` : 'lose'}"><p>${no}회 용지 결과</p><p class="verdict">${verdict}</p><ul>${ranks.map((r, i) =>
+    `<li${r ? ' class="hit"' : ''}><span>${NAMES[i]} 게임</span><span>${r ? `${badge(r)} ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</span></li>`).join('')}</ul></div>`;
 }
 
 function search(ticketNo) {
@@ -135,6 +137,7 @@ $('results').addEventListener('click', (e) => {
   const g = b.dataset.save.split(',').map(Number);
   if (!isSaved(g) && !saveMine([...loadMine(), g])) { b.textContent = '저장할 수 없음'; return; }
   b.textContent = '저장됨';
+  b.classList.remove('accent');
   b.disabled = true;
 });
 
@@ -142,16 +145,16 @@ $('results').addEventListener('click', (e) => {
 function renderMine() {
   const list = loadMine();
   if (!list.length) {
-    $('minelist').innerHTML = '<div class="empty"><p>저장한 번호가 없습니다. 번호를 조회한 뒤 저장하면 새 회차가 나올 때마다 결과를 여기서 볼 수 있습니다.</p><button class="small" data-goto="search">번호 조회하기</button></div>';
+    $('minelist').innerHTML = '<div class="empty card"><p>저장한 번호가 없습니다. 번호를 조회한 뒤 저장하면 새 회차가 나올 때마다 결과를 여기서 볼 수 있습니다.</p><button class="btn main" data-goto="search">번호 조회하기</button></div>';
     return;
   }
   const d = draws.at(-1);
   if (!d) { $('minelist').innerHTML = '<p>당첨번호를 불러오지 못했습니다.</p>'; return; }
-  $('minelist').innerHTML = `<div class="sheet"><div class="row"><b>최신 ${d.no}회</b><span>${day(d.date)}</span></div>${drawBalls(d)}</div>` + list.map((g, i) => {
+  $('minelist').innerHTML = `<div class="sheet card"><div class="row"><b>최신 ${d.no}회</b><span>${day(d.date)}</span></div>${drawBalls(d)}</div>` + list.map((g, i) => {
     const r = rankOf(g, d), { best, byRank } = history(g, draws);
-    return `<article class="result">${drawBallsMine(g, d)}<p class="verdict">${r ? `${d.no}회 ${r}등, ${fmt(d.ranks[r - 1][0])}원` : `${d.no}회 낙첨`}</p>
+    return `<article class="result card">${drawBallsMine(g, d)}<p class="verdict">${d.no}회 ${badge(r)}${r ? ` ${fmt(d.ranks[r - 1][0])}원` : ''}</p>
       <p class="sub">${best ? `역대 최고 ${best}등, ${byRank[best].length}번` : '5등 안에 든 적 없음'}</p>
-      <div class="tools"><button data-look="${i}">전체 기록 보기</button><button data-del="${i}">삭제</button></div></article>`;
+      <div class="tools"><button class="btn" data-look="${i}">전체 기록 보기</button><button class="btn danger" data-del="${i}">삭제</button></div></article>`;
   }).join('') + '<p class="hint" style="margin-top:14px">번호는 이 기기의 브라우저에만 저장됩니다.</p>';
 }
 const drawBallsMine = (g, d) => `<div class="balls">${g.map((n) => ball(n, d.nums.includes(n) || (n === d.bonus && rankOf(g, d) === 2))).join('')}</div>`;
@@ -177,9 +180,9 @@ function renderDraw(no) {
   $('drawdate').value = d.date;
   $('prev').disabled = shown === 1;
   $('next').disabled = shown === draws.length;
-  $('drawview').innerHTML = `<div class="sheet"><div class="row"><h3>${d.no}회</h3><span>${day(d.date)}</span></div>${drawBalls(d)}
+  $('drawview').innerHTML = `<div class="sheet card"><div class="row"><h3>${d.no}회</h3><span>${day(d.date)}</span></div>${drawBalls(d)}
     <table><thead><tr><th>등수</th><th>당첨자</th><th>1인당 당첨금</th></tr></thead><tbody>${d.ranks.map(([won, people], i) =>
-      `<tr><td>${i + 1}등</td><td>${people ? `${fmt(people)}명` : '없음'}</td><td>${people ? `${fmt(won)}원` : '이월'}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td>${badge(i + 1)}</td><td>${people ? `${fmt(people)}명` : '없음'}</td><td>${people ? `${fmt(won)}원` : '이월'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 $('drawno').onchange = (e) => renderDraw(Math.trunc(Number(e.target.value)) || shown);
 $('drawdate').onchange = (e) => { if (e.target.value) renderDraw(drawNoForDate(e.target.value)); };
@@ -194,7 +197,7 @@ function renderStats() {
   const max = Math.max(...list.map((x) => x.count));
   if (key !== 'n') list.sort((a, b) => b[key] - a[key] || a.n - b.n);
   $('statrows').innerHTML = list.map((x) =>
-    `<tr><td>${ball(x.n)}</td><td><div class="bar"><div><i style="display:block;width:${(x.count / max) * 100}%"></i></div>${x.count}번</div></td><td>${x.gap ? `${x.gap}회 전` : '최신 회차'}</td></tr>`).join('');
+    `<tr><td>${ball(x.n)}</td><td><div class="bar"><div><i style="width:${(x.count / max) * 100}%"></i></div>${x.count}번</div></td><td>${x.gap ? `${x.gap}회 전` : '최신 회차'}</td></tr>`).join('');
 }
 $('span').onchange = $('sort').onchange = renderStats;
 

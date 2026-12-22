@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>로또 기록 조회</title>
 <meta name="description" content="내 번호 6개가 역대 로또에서 몇 등에 당첨됐는지 찾아봅니다.">
-<meta name="theme-color" content="#dfe7ee">
+<meta name="theme-color" content="#ebecf0">
 <meta name="apple-mobile-web-app-title" content="로또 기록">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
@@ -19,38 +19,38 @@
   <p id="latest">당첨번호를 불러오는 중입니다.</p>
 </header>
 
-<nav aria-label="화면">
+<nav aria-label="화면"><div>
   <button data-view="search" aria-current="page">번호 조회</button>
   <button data-view="mine">내 번호</button>
   <button data-view="draws">회차</button>
   <button data-view="stats">통계</button>
-</nav>
+</div></nav>
 
 <main>
   <section id="search">
     <h2 class="sr">번호 조회</h2>
-    <div class="slip">
+    <div class="slip card">
       <div class="tabs" id="tabs" role="group" aria-label="게임 선택"></div>
       <p id="picked" aria-live="polite"></p>
       <div class="board" id="board" role="group" aria-label="번호판"></div>
       <div class="tools">
-        <button id="random">무작위 추천</button>
-        <button id="clear">이 게임 지우기</button>
+        <button id="random" class="btn accent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3M18 14l3 3-3 3M3 17h3c2 0 3.300-1.500 4.500-3.500M13.500 10C14.700 8.200 16 7 18 7h3M18 4l3 3-3 3"/></svg>무작위 추천</button>
+        <button id="clear" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>게임 지우기</button>
       </div>
     </div>
     <div class="other">
       <details id="typing">
-        <summary>숫자로 입력</summary>
+        <summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg>숫자로 입력</summary>
         <form id="typeform">
           <label for="text">한 줄에 한 게임씩, 5게임까지</label>
           <textarea id="text" rows="3" inputmode="text" placeholder="3 12 19 27 33 41"></textarea>
-          <button>번호판에 넣기</button>
+          <button class="btn main">번호판에 넣기</button>
         </form>
       </details>
-      <button id="scan">용지 QR 스캔</button>
+      <button id="scan" class="btn dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6M20 20v0"/></svg>용지 QR 스캔</button>
     </div>
     <p id="notice" class="notice" role="alert"></p>
-    <button id="go" class="primary">역대 기록 조회</button>
+    <button id="go" class="btn main go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 21 21"/></svg>역대 기록 조회</button>
     <div id="results" tabindex="-1"></div>
   </section>
 
@@ -68,8 +68,8 @@
     <p class="hint">날짜를 고르면 그날 산 용지가 추첨되는 회차를 보여줍니다.</p>
     <div id="drawview" aria-live="polite"></div>
     <div class="tools">
-      <button id="prev">이전 회차</button>
-      <button id="next">다음 회차</button>
+      <button id="prev" class="btn">이전 회차</button>
+      <button id="next" class="btn">다음 회차</button>
     </div>
   </section>
 
@@ -80,10 +80,10 @@
       <label>기간<select id="span"><option value="0">전체 회차</option><option value="100">최근 100회</option><option value="20">최근 20회</option></select></label>
       <label>정렬<select id="sort"><option value="count">많이 나온 순</option><option value="gap">오래 안 나온 순</option><option value="n">번호 순</option></select></label>
     </div>
-    <table>
+    <div class="card"><table>
       <thead><tr><th>번호</th><th>출현 횟수</th><th>마지막 출현</th></tr></thead>
       <tbody id="statrows"></tbody>
-    </table>
+    </table></div>
   </section>
 </main>
 
@@ -96,8 +96,8 @@
   <video id="video" playsinline muted></video>
   <p id="camstatus" role="status"></p>
   <div class="tools">
-    <label class="file">사진에서 읽기<input id="photo" type="file" accept="image/*"></label>
-    <button id="camclose">닫기</button>
+    <label class="file btn main">사진에서 읽기<input id="photo" type="file" accept="image/*"></label>
+    <button id="camclose" class="btn">닫기</button>
   </div>
 </dialog>
 </body>
