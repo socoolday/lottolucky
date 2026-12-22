@@ -3,7 +3,6 @@
   --desk: #dfe7ee;      /* 용지가 놓인 책상 */
   --paper: #ffffff;
   --print: #c9304a;     /* 용지의 붉은 인쇄 */
-  --print-soft: #f6dbe0;
   --ink: #1c2230;       /* 컴퓨터용 사인펜 */
   --muted: #56606f;
   --line: #c3ced9;
@@ -88,8 +87,14 @@ textarea { width: 100%; padding: 10px; border: 1px solid #8593a3; border-radius:
 .hits .balls { margin: 6px 0; }
 .hits .ball { width: 30px; height: 30px; font-size: 14px; }
 .row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
-.ticket { background: var(--print-soft); padding: 14px 16px; margin-top: 16px; }
-.ticket ul { margin: 6px 0 0; padding-left: 20px; }
+.ticket { background: var(--paper); padding: 18px 16px; margin-top: 16px; }
+.ticket .verdict { margin: 2px 0 8px; }
+.ticket.win { background: #ffd02e; }
+.ticket.win .verdict { font-size: 28px; }
+.ticket.lose { background: #c8cdd4; }
+.ticket ul { list-style: none; margin: 0; padding: 0; }
+.ticket li { display: flex; justify-content: space-between; padding: 8px 10px; margin: 0 -10px; }
+.ticket .hit { background: var(--paper); border-radius: 8px; font-weight: 700; }
 
 .finder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .finder label { font-size: 15px; color: var(--muted); min-width: 0; }

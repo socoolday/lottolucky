@@ -103,11 +103,14 @@ function resultHtml(g, name) {
 
 function ticketHtml(no, list) {
   const d = draws[no - 1];
-  if (!d) return `<div class="ticket"><b>${no}회 용지</b><p>아직 결과가 없는 회차입니다. 아래는 지난 회차 기록입니다.</p></div>`;
-  return `<div class="ticket"><b>${no}회 용지 결과</b><ul>${list.map((g, i) => {
-    const r = rankOf(g, d);
-    return `<li>${NAMES[i]} 게임: ${r ? `${r}등, ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</li>`;
-  }).join('')}</ul></div>`;
+  if (!d) return `<div class="ticket"><p>${no}회 용지</p><p class="verdict">아직 추첨 전이거나 결과가 없습니다</p><p>아래는 지난 회차 기록입니다.</p></div>`;
+  const ranks = list.map((g) => rankOf(g, d));
+  const wins = ranks.filter(Boolean);
+  const sum = wins.reduce((s, r) => s + d.ranks[r - 1][0], 0);
+  const verdict = !wins.length ? '아쉽지만 낙첨입니다'
+    : wins.length === 1 ? `${wins[0]}등 당첨! ${fmt(sum)}원` : `${wins.length}게임 당첨! 총 ${fmt(sum)}원`;
+  return `<div class="ticket ${wins.length ? 'win' : 'lose'}"><p>${no}회 용지 결과</p><p class="verdict">${verdict}</p><ul>${ranks.map((r, i) =>
+    `<li${r ? ' class="hit"' : ''}><span>${NAMES[i]} 게임</span><span>${r ? `${r}등, ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</span></li>`).join('')}</ul></div>`;
 }
 
 function search(ticketNo) {
