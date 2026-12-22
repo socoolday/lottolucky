@@ -108,9 +108,9 @@ function ticketHtml(no, list) {
   const wins = ranks.filter(Boolean);
   const sum = wins.reduce((s, r) => s + d.ranks[r - 1][0], 0);
   const verdict = !wins.length ? '아쉽지만 낙첨입니다'
-    : wins.length === 1 ? `${wins[0]}등 당첨! ${fmt(sum)}원` : `${wins.length}게임 당첨! 총 ${fmt(sum)}원`;
-  return `<div class="ticket ${wins.length ? 'win' : 'lose'}"><p>${no}회 용지 결과</p><p class="verdict">${verdict}</p><ul>${ranks.map((r, i) =>
-    `<li${r ? ' class="hit"' : ''}><span>${NAMES[i]} 게임</span><span>${r ? `${r}등, ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</span></li>`).join('')}</ul></div>`;
+    : wins.length === 1 ? `${wins[0]}등 당첨! ${fmt(sum)}원` : `최고 ${Math.min(...wins)}등! ${wins.length}게임 총 ${fmt(sum)}원`;
+  return `<div class="ticket ${wins.length ? `win r${Math.min(...wins)}` : 'lose'}"><p>${no}회 용지 결과</p><p class="verdict">${verdict}</p><ul>${ranks.map((r, i) =>
+    `<li${r ? ' class="hit"' : ''}><span>${NAMES[i]} 게임</span><span>${r ? `<b class="badge r${r}">${r}등</b> ${fmt(d.ranks[r - 1][0])}원` : '낙첨'}</span></li>`).join('')}</ul></div>`;
 }
 
 function search(ticketNo) {

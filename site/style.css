@@ -89,12 +89,16 @@ textarea { width: 100%; padding: 10px; border: 1px solid #8593a3; border-radius:
 .row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
 .ticket { background: var(--paper); padding: 18px 16px; margin-top: 16px; }
 .ticket .verdict { margin: 2px 0 8px; }
-.ticket.win { background: #ffd02e; }
+/* 등수 색: 1등 금색에서 아래로 갈수록 차가운 색. 낙첨은 회색 */
+.r1 { --rank: #ffd02e; } .r2 { --rank: #ff9838; } .r3 { --rank: #c8a2ff; } .r4 { --rank: #6fc3ff; } .r5 { --rank: #86dc7c; }
+.ticket.win, .badge { background: var(--rank); }
+.badge { display: inline-block; padding: 0 10px; margin-right: 4px; border-radius: 6px; }
 .ticket.win .verdict { font-size: 28px; }
 .ticket.lose { background: #c8cdd4; }
 .ticket ul { list-style: none; margin: 0; padding: 0; }
-.ticket li { display: flex; justify-content: space-between; padding: 8px 10px; margin: 0 -10px; }
+.ticket li { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; margin: 0 -10px; }
 .ticket .hit { background: var(--paper); border-radius: 8px; font-weight: 700; }
+.ticket .hit + .hit { margin-top: 4px; }
 
 .finder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .finder label { font-size: 15px; color: var(--muted); min-width: 0; }
