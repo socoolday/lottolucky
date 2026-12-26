@@ -1,23 +1,38 @@
-// 공개 데이터에서 전체 회차를 받아 검증한 뒤 site/data/draws.json을 갱신한다.
-// 하나라도 이상하면 기존 파일을 건드리지 않고 실패한다.
+// 동행복권에서 전체 회차를 받아 검증한 뒤 site/data/draws.json을 갱신한다.
+// 동행복권에서 받지 못하거나 데이터가 이상하면 예비 자료를 쓰고, 둘 다 안 되면 기존 파일을 두고 실패한다.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { drawDate, expectedLatest, isGame } from '../site/lotto.js';
 
-const SOURCE = 'https://raw.githubusercontent.com/smok95/lotto/main/results/all.json';
+const OFFICIAL = 'https://www.dhlottery.co.kr/lt645/selectPstLt645Info.do?srchLtEpsd=all';
+const BACKUP = 'https://raw.githubusercontent.com/smok95/lotto/main/results/all.json';
 const FILE = new URL('../site/data/draws.json', import.meta.url);
 
 const count = (v) => Number.isSafeInteger(v) && v >= 0;
 
-export function convert(raw) {
-  if (!Array.isArray(raw) || !raw.length) throw new Error('원본이 비어 있습니다');
-  const draws = raw.map((r) => ({
+export function fromOfficial(body) {
+  return (body?.data?.list ?? []).map((r) => ({
+    no: r.ltEpsd,
+    date: String(r.ltRflYmd).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'),
+    nums: [1, 2, 3, 4, 5, 6].map((i) => r[`tm${i}WnNo`]).sort((a, b) => a - b),
+    bonus: r.bnsWnNo,
+    // 당첨자가 없는 등수에 금액만 적힌 회차가 있어 0으로 맞춘다
+    ranks: [1, 2, 3, 4, 5].map((i) => (r[`rnk${i}WnNope`] === 0 ? [0, 0] : [r[`rnk${i}WnAmt`], r[`rnk${i}WnNope`]])),
+  })).sort((a, b) => a.no - b.no);
+}
+
+export function fromBackup(raw) {
+  return raw.map((r) => ({
     no: r.draw_no,
     date: String(r.date).slice(0, 10),
     nums: [...r.numbers].sort((a, b) => a - b),
     bonus: r.bonus_no,
     ranks: Array.from({ length: 5 }, (_, i) => [r.divisions?.[i]?.prize ?? 0, r.divisions?.[i]?.winners ?? 0]),
   }));
+}
+
+export function validate(draws) {
+  if (!draws.length) throw new Error('자료가 비어 있습니다');
   // 추첨 직후에는 번호만 있고 당첨금이 비어 있다. 채워질 때까지 마지막 회차를 보류한다.
   if (draws.at(-1).ranks.slice(2).some(([p, w]) => !p || !w)) {
     console.log(`${draws.at(-1).no}회 당첨금이 아직 없어 이번에는 넣지 않습니다.`);
@@ -53,10 +68,23 @@ async function main() {
     if (have < want) throw new Error(`${want}회 결과가 나왔어야 하는데 ${have}회까지만 있습니다`);
     return console.log(`최신입니다: ${have}회`);
   }
-  const res = await fetch(SOURCE, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`원본 응답 ${res.status}`);
-  const draws = convert(await res.json());
-  checkAgainst(JSON.parse(before), draws);
+  const old = JSON.parse(before);
+  const get = async (url, parse) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(40000) });
+    if (!res.ok) throw new Error(`응답 ${res.status}`);
+    const draws = validate(parse(await res.json()));
+    checkAgainst(old, draws);
+    return draws;
+  };
+  let draws;
+  try {
+    draws = await get(OFFICIAL, fromOfficial);
+    console.log('출처: 동행복권');
+  } catch (e) {
+    console.log(`::warning::동행복권에서 받지 못해 예비 자료를 씁니다: ${e.message}`);
+    draws = await get(BACKUP, fromBackup);
+    console.log('출처: 예비 자료');
+  }
   const after = serialize(draws);
   if (after === before) return console.log(`변경 없음: ${draws.length}회`);
   await writeFile(FILE, after);

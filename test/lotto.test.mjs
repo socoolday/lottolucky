@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../site/lotto.js';
-import { convert, checkAgainst } from '../scripts/update.mjs';
+import { validate, fromBackup, fromOfficial, checkAgainst } from '../scripts/update.mjs';
 
 const draws = JSON.parse(readFileSync(new URL('../site/data/draws.json', import.meta.url)));
 const d1 = draws[0]; // 10 23 29 33 37 40 + 16
@@ -49,6 +49,7 @@ test('통계 합계는 회차 × 6', () => {
   assert.equal(L.stats(draws, 20).reduce((s, x) => s + x.count, 0), 120);
 });
 
+const convert = (r) => validate(fromBackup(r));
 const raw = () => draws.slice(0, 3).map((d) => ({
   draw_no: d.no, date: `${d.date}T00:00:00Z`, numbers: [...d.nums], bonus_no: d.bonus,
   divisions: d.ranks.map(([prize, winners]) => (winners ? { prize, winners } : {})),
@@ -66,4 +67,16 @@ test('업데이트: 잘못된 데이터는 거부', () => {
   const changed = structuredClone(draws); changed[5].bonus = 1;
   assert.throws(() => checkAgainst(draws, changed));
   assert.throws(() => checkAgainst(draws, draws.slice(0, -1)));
+});
+test('업데이트: 동행복권 형식 변환', () => {
+  const list = draws.slice(0, 3).reverse().map((d) => ({
+    ltEpsd: d.no, ltRflYmd: d.date.replaceAll('-', ''), bnsWnNo: d.bonus,
+    ...Object.fromEntries(d.nums.map((n, i) => [`tm${i + 1}WnNo`, n])),
+    ...Object.fromEntries(d.ranks.flatMap(([p, w], i) => [[`rnk${i + 1}WnAmt`, p], [`rnk${i + 1}WnNope`, w]])),
+  }));
+  assert.deepEqual(validate(fromOfficial({ data: { list } })), draws.slice(0, 3));
+  delete list[1].rnk4WnAmt;
+  assert.throws(() => validate(fromOfficial({ data: { list } })));
+  assert.throws(() => validate(fromOfficial({ data: { list: [] } })));
+  assert.throws(() => validate(fromOfficial({ error: 'x' })));
 });
