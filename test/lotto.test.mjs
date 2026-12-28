@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../site/lotto.js';
-import { validate, fromBackup, fromOfficial, checkAgainst } from '../scripts/update.mjs';
+import { validate, fromBackup, fromOfficial, checkAgainst, retry } from '../scripts/update.mjs';
 
 const draws = JSON.parse(readFileSync(new URL('../site/data/draws.json', import.meta.url)));
 const d1 = draws[0]; // 10 23 29 33 37 40 + 16
@@ -79,4 +79,15 @@ test('업데이트: 동행복권 형식 변환', () => {
   assert.throws(() => validate(fromOfficial({ data: { list } })));
   assert.throws(() => validate(fromOfficial({ data: { list: [] } })));
   assert.throws(() => validate(fromOfficial({ error: 'x' })));
+});
+test('업데이트: 접속이 끊기면 정해진 횟수만 다시 시도', async () => {
+  const run = async (failures) => {
+    let calls = 0; const slept = [];
+    const result = await retry(async () => { if (++calls <= failures) throw new Error('끊김'); return '성공'; },
+      [15, 45, 90], async (s) => slept.push(s)).catch((e) => e.message);
+    return { result, calls, slept };
+  };
+  assert.deepEqual(await run(0), { result: '성공', calls: 1, slept: [] });
+  assert.deepEqual(await run(2), { result: '성공', calls: 3, slept: [15, 45] });
+  assert.deepEqual(await run(9), { result: '끊김', calls: 4, slept: [15, 45, 90] });
 });

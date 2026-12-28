@@ -61,7 +61,18 @@ export function checkAgainst(old, next) {
 
 export const serialize = (draws) => `[\n${draws.map((d) => JSON.stringify(d)).join(',\n')}\n]\n`;
 
-async function main() {
+/** 실패하면 waits(초)만큼 쉬었다가 다시 시도한다. 마지막까지 실패하면 그 오류를 던진다. */
+export async function retry(fn, waits, sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000))) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= waits.length) throw e;
+      console.log(`${i + 1}번째 시도 실패(${e.cause?.code ?? e.message}), ${waits[i]}초 뒤 다시 시도합니다.`);
+      await sleep(waits[i]);
+    }
+  }
+}
+
+export async function main(waits = [15, 45, 90]) {
   const before = await readFile(FILE, 'utf8').catch((e) => { if (e.code === 'ENOENT') return '[]'; throw e; });
   if (process.argv.includes('--check-latest')) {
     const have = JSON.parse(before).length, want = expectedLatest();
@@ -73,16 +84,24 @@ async function main() {
     const res = await fetch(url, { signal: AbortSignal.timeout(40000) });
     if (!res.ok) throw new Error(`응답 ${res.status}`);
     const draws = validate(parse(await res.json()));
-    checkAgainst(old, draws);
     return draws;
   };
   let draws;
   try {
-    draws = await get(OFFICIAL, fromOfficial);
+    draws = await retry(async () => {
+      const d = await get(OFFICIAL, fromOfficial);
+      checkAgainst(old, d);
+      return d;
+    }, waits);
     console.log('출처: 동행복권');
   } catch (e) {
     console.log(`::warning::동행복권에서 받지 못해 예비 자료를 씁니다: ${e.message}`);
     draws = await get(BACKUP, fromBackup);
+    // 예비 자료는 늦게 올라올 때가 있다. 나와야 할 회차를 이미 갖고 있으면 문제가 아니다.
+    if (draws.length < old.length && old.length >= expectedLatest()) {
+      return console.log(`변경 없음: ${old.length}회 (예비 자료는 아직 ${draws.length}회)`);
+    }
+    checkAgainst(old, draws);
     console.log('출처: 예비 자료');
   }
   const after = serialize(draws);
